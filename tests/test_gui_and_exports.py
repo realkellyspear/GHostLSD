@@ -231,7 +231,7 @@ def test_gui_api_save_and_load_custom_ai_endpoint(tmp_path: Path) -> None:
         health_check_fn=selective_probe,
         eval_js_fn=lambda fn, payload: js_events.append((fn, payload)),
     )
-    # GUI defaults to GHoSt Terminal endpoint
+    # GUI defaults to GHostTHC endpoint
     assert api.settings.llm_base_url == "http://127.0.0.1:5555/v1"
 
     bad = api.test_ai_connection("not-a-url")
@@ -476,7 +476,7 @@ def test_paths_and_icon_conversion(tmp_path: Path) -> None:
     assert "Local AI Settings" in index_html
     assert "http://127.0.0.1:5555/v1" in index_html
     for preset_label in (
-        "GHoSt (5555)",
+        "GHostTHC (5555)",
         "llama.cpp (8080)",
         "LM Studio (1234)",
         "Ollama (11434)",
