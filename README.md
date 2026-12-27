@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/ghostlsd_social_preview_tr.png" width="1280" alt="GHostLSD Banner" />
+  <img src="assets/ghostlsd_social_preview_bl.png" width="1280" alt="GHostLSD Banner" />
 </p>
 
 # GHostLSD
@@ -20,7 +20,7 @@ GHostLSD is a free, open-source, local-first desktop app and Python command-line
   <img src="assets/screenshot2.png" alt="GHostLSD Live Search for microplastics" width="48%" />
 </p>
 
-On the left is a live sweep for "Local LLM" (1,434 hits saved and 161 duplicates merged in one run). On the right is an investigative sweep for "microplastics" (1,361 hits saved, 200 duplicates merged, and 50 Hacker News threads pulled in alongside Google, YouTube, Bing, Trends, and Wikipedia).
+On the left is a live sweep for "Local LLM" (1,432 hits saved and 165 duplicates merged in one run). On the right is an investigative sweep for "microplastics" (1,346 hits saved, 192 duplicates merged, and 50 Hacker News threads pulled in alongside Google, YouTube, Bing, Trends, and Wikipedia).
 
 ## How It Works Under the Hood
 
