@@ -3,9 +3,9 @@ requires = ["hatchling>=1.25.0,<2.0.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "wildewire"
+name = "ghostlsd"
 version = "1.0.0"
-description = "Free, open-source, local-first Python CLI for search intent discovery and editorial SEO"
+description = "GHostLSD (GPU Hosted Live SEO Discovery): free, open-source, local-first desktop app and Python CLI for search intent discovery and editorial SEO"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -33,11 +33,11 @@ gui = [
 ]
 
 [project.scripts]
-wildewire = "wildewire.cli:app"
-wildewire-gui = "wildewire.gui:main"
+ghostlsd = "ghostlsd.cli:app"
+ghostlsd-gui = "ghostlsd.gui:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["wildewire"]
+packages = ["ghostlsd"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

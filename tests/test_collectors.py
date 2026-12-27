@@ -9,7 +9,7 @@ import httpx
 import pytest
 from aiolimiter import AsyncLimiter
 
-from wildewire.collectors import (
+from ghostlsd.collectors import (
     ALPHABET_MODIFIERS,
     EDITORIAL_MODIFIERS,
     BingSuggestCollector,
@@ -20,12 +20,12 @@ from wildewire.collectors import (
     expand_seed_queries,
     persist_collector_result,
 )
-from wildewire.config import WildeWireSettings
-from wildewire.models import SourceEngine
-from wildewire.net.client import PoliteHttpClient
-from wildewire.net.policies import WikimediaUserAgentError
-from wildewire.storage.db import RadarDB
-from wildewire.storage.dedup import HybridDeduplicator
+from ghostlsd.config import GHostLSDSettings
+from ghostlsd.models import SourceEngine
+from ghostlsd.net.client import PoliteHttpClient
+from ghostlsd.net.policies import WikimediaUserAgentError
+from ghostlsd.storage.db import RadarDB
+from ghostlsd.storage.dedup import HybridDeduplicator
 
 
 def test_expand_seed_queries_budget() -> None:
@@ -77,7 +77,7 @@ async def test_google_web_and_youtube_suggest_params_and_parsing(
 
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(),
+        GHostLSDSettings(),
         transport=httpx.MockTransport(handler),
     ) as http:
         http._limiters["suggestqueries.google.com"] = AsyncLimiter(100, 1.0)
@@ -152,7 +152,7 @@ async def test_google_suggest_latin1_and_missing_or_truncated_relevance(
 
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(),
+        GHostLSDSettings(),
         transport=httpx.MockTransport(handler),
     ) as http:
         http._limiters["suggestqueries.google.com"] = AsyncLimiter(100, 1.0)
@@ -207,7 +207,7 @@ async def test_bing_suggest_qsonhs_and_empty_fullresults(radar_db: RadarDB) -> N
 
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(),
+        GHostLSDSettings(),
         transport=httpx.MockTransport(handler),
     ) as http:
         http._limiters["api.bing.com"] = AsyncLimiter(100, 1.0)
@@ -270,7 +270,7 @@ async def test_trends_rss_parsing_and_data_minimization(radar_db: RadarDB) -> No
 
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(),
+        GHostLSDSettings(),
         transport=httpx.MockTransport(handler),
     ) as http:
         collector = TrendsRssCollector(http)
@@ -356,7 +356,7 @@ async def test_wikimedia_slug_resolution_user_agent_and_404_miss(
     # Missing UA still rejected pre-flight
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(wikimedia_user_agent=None),
+        GHostLSDSettings(wikimedia_user_agent=None),
         transport=httpx.MockTransport(handler),
     ) as bad_http:
         bad_collector = WikimediaCollector(bad_http)
@@ -365,8 +365,8 @@ async def test_wikimedia_slug_resolution_user_agent_and_404_miss(
     assert requested_paths == []
 
     # Compliant UA succeeds, encodes slash slug, hardcodes agent=user, and ignores 404s
-    settings = WildeWireSettings(
-        wikimedia_user_agent="WildeWire/0.1.0 (mailto:research@example.org)",
+    settings = GHostLSDSettings(
+        wikimedia_user_agent="GHostLSD/0.1.0 (mailto:research@example.org)",
         circuit_breaker_threshold=3,
     )
     async with PoliteHttpClient(
@@ -461,7 +461,7 @@ async def test_hn_algolia_search_and_data_minimization(radar_db: RadarDB) -> Non
 
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(),
+        GHostLSDSettings(),
         transport=httpx.MockTransport(handler),
     ) as http:
         http._limiters["hn.algolia.com"] = AsyncLimiter(100, 1.0)
@@ -553,8 +553,8 @@ async def test_end_to_end_collectors_persist_and_fts_integrity(
             },
         )
 
-    settings = WildeWireSettings(
-        wikimedia_user_agent="WildeWire/0.1.0 (mailto:test@example.org)"
+    settings = GHostLSDSettings(
+        wikimedia_user_agent="GHostLSD/0.1.0 (mailto:test@example.org)"
     )
     async with PoliteHttpClient(
         radar_db,

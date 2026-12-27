@@ -13,15 +13,15 @@ from aiolimiter import AsyncLimiter
 from pydantic import ValidationError
 from typer.testing import CliRunner
 
-from wildewire.cli import app, run_snipe
-from wildewire.config import WildeWireSettings
-from wildewire.llm import (
+from ghostlsd.cli import app, run_snipe
+from ghostlsd.config import GHostLSDSettings
+from ghostlsd.llm import (
     EditorialTriager,
     LlamaServerClient,
 )
-from wildewire.models import IncomingQuery, IntentBucket, SourceEngine
-from wildewire.net.client import PoliteHttpClient
-from wildewire.plugins import (
+from ghostlsd.models import IncomingQuery, IntentBucket, SourceEngine
+from ghostlsd.net.client import PoliteHttpClient
+from ghostlsd.plugins import (
     KeywordVolumeResult,
     SerpProvider,
     SerpResultItem,
@@ -29,8 +29,8 @@ from wildewire.plugins import (
     VolumeProvider,
     score_weak_serp,
 )
-from wildewire.report import render_editorial_brief
-from wildewire.storage.db import RadarDB
+from ghostlsd.report import render_editorial_brief
+from ghostlsd.storage.db import RadarDB
 
 
 async def test_qwen3_request_enforces_non_thinking_and_sampling_params(
@@ -76,7 +76,7 @@ async def test_qwen3_request_enforces_non_thinking_and_sampling_params(
             },
         )
 
-    settings = WildeWireSettings()
+    settings = GHostLSDSettings()
     async with LlamaServerClient(
         settings, transport=httpx.MockTransport(llm_handler)
     ) as llm:
@@ -100,10 +100,10 @@ async def test_qwen3_request_enforces_non_thinking_and_sampling_params(
 
 def test_greedy_decoding_rejected_by_settings_and_client() -> None:
     with pytest.raises(ValidationError):
-        WildeWireSettings(llm_temperature=0.0)
+        GHostLSDSettings(llm_temperature=0.0)
 
     # Even if an object bypasses Pydantic validation via model_construct, client rejects <= 0
-    bad_settings = WildeWireSettings.model_construct(llm_temperature=0.0)
+    bad_settings = GHostLSDSettings.model_construct(llm_temperature=0.0)
     with pytest.raises(ValueError, match="Greedy decoding"):
         LlamaServerClient(bad_settings)
 
@@ -141,7 +141,7 @@ async def test_strip_think_blocks_and_markdown_fences(radar_db: RadarDB) -> None
             200, json={"choices": [{"message": {"content": fenced_content}}]}
         )
 
-    settings = WildeWireSettings()
+    settings = GHostLSDSettings()
     async with LlamaServerClient(
         settings, transport=httpx.MockTransport(llm_handler)
     ) as llm:
@@ -178,7 +178,7 @@ async def test_json_repair_fallback_recovers_malformed_json(radar_db: RadarDB) -
             200, json={"choices": [{"message": {"content": broken_json}}]}
         )
 
-    settings = WildeWireSettings()
+    settings = GHostLSDSettings()
     async with LlamaServerClient(
         settings, transport=httpx.MockTransport(llm_handler)
     ) as llm:
@@ -240,7 +240,7 @@ async def test_binary_batch_split_retry_on_failure(radar_db: RadarDB) -> None:
             },
         )
 
-    settings = WildeWireSettings()
+    settings = GHostLSDSettings()
     async with LlamaServerClient(
         settings, transport=httpx.MockTransport(llm_handler)
     ) as llm:
@@ -423,7 +423,7 @@ async def test_snipe_pipeline_and_markdown_deprioritizes_commodity(
             200, json={"choices": [{"message": {"content": json.dumps({"items": classified})}}]}
         )
 
-    settings = WildeWireSettings(db_path=tmp_path / "snipe.db")
+    settings = GHostLSDSettings(db_path=tmp_path / "snipe.db")
     summary = await run_snipe(
         "notion",
         settings=settings,
@@ -466,7 +466,7 @@ def test_snipe_no_llm_flag_and_cli_commands(
     mock_transport = httpx.MockTransport(http_handler)
 
     class PatchedPoliteHttpClient(PoliteHttpClient):
-        def __init__(self, db: RadarDB, settings: WildeWireSettings, **kwargs: object) -> None:
+        def __init__(self, db: RadarDB, settings: GHostLSDSettings, **kwargs: object) -> None:
             kwargs["transport"] = mock_transport
             super().__init__(db, settings, **kwargs)
 
@@ -475,7 +475,7 @@ def test_snipe_no_llm_flag_and_cli_commands(
             self._limiters["suggestqueries.google.com"] = AsyncLimiter(100, 1.0)
             self._limiters["hn.algolia.com"] = AsyncLimiter(100, 1.0)
 
-    monkeypatch.setattr("wildewire.cli.PoliteHttpClient", PatchedPoliteHttpClient)
+    monkeypatch.setattr("ghostlsd.cli.PoliteHttpClient", PatchedPoliteHttpClient)
 
     db_path = tmp_path / "cli.db"
     brief_path = tmp_path / "brief.md"
@@ -500,7 +500,7 @@ def test_snipe_no_llm_flag_and_cli_commands(
     assert snipe_res.exit_code == 0, snipe_res.output
     assert brief_path.exists()
     brief_text = brief_path.read_text(encoding="utf-8")
-    assert "# WildeWire Editorial Brief: linear" in brief_text
+    assert "# GHostLSD Editorial Brief: linear" in brief_text
     assert "Tier 0 Signal Only (--no-llm)" in brief_text
     assert "why switch from linear" in brief_text
 
@@ -633,7 +633,7 @@ async def test_snipe_progress_callback_and_collector_telemetry_header(
         return httpx.Response(404)
 
     progress_events: list[str] = []
-    settings = WildeWireSettings(db_path=tmp_path / "telemetry.db")
+    settings = GHostLSDSettings(db_path=tmp_path / "telemetry.db")
     summary = await run_snipe(
         "UGA Vibe Coding",
         settings=settings,

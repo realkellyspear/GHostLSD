@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from wildewire.models import IncomingQuery, SourceEngine
-from wildewire.storage.db import RadarDB
-from wildewire.storage.dedup import HybridDeduplicator
+from ghostlsd.models import IncomingQuery, SourceEngine
+from ghostlsd.storage.db import RadarDB
+from ghostlsd.storage.dedup import HybridDeduplicator
 
 
 async def test_hybrid_dedup_merges_reordered_and_typo_variants(radar_db: RadarDB) -> None:

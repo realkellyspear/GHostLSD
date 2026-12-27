@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for WildeWire tests."""
+"""Shared pytest fixtures for GHostLSD tests."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest_asyncio
 
-from wildewire.storage.db import RadarDB
+from ghostlsd.storage.db import RadarDB
 
 
 @pytest_asyncio.fixture

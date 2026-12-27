@@ -1,4 +1,4 @@
-"""Build WildeWire into a standalone Windows .exe via PyInstaller."""
+"""Build GHostLSD into a standalone Windows .exe via PyInstaller."""
 
 from __future__ import annotations
 
@@ -38,16 +38,16 @@ def build_pyinstaller_args(
     *,
     onefile: bool = True,
 ) -> list[str]:
-    """Construct the PyInstaller CLI argument list for WildeWire GUI."""
+    """Construct the PyInstaller CLI argument list for GHostLSD GUI."""
     sep = os.pathsep
-    schema_src = repo_root / "wildewire" / "storage" / "schema.sql"
-    ui_src = repo_root / "wildewire" / "ui"
-    assets_src = repo_root / "wildewire" / "assets"
-    entry = repo_root / "wildewire" / "gui.py"
+    schema_src = repo_root / "ghostlsd" / "storage" / "schema.sql"
+    ui_src = repo_root / "ghostlsd" / "ui"
+    assets_src = repo_root / "ghostlsd" / "assets"
+    entry = repo_root / "ghostlsd" / "gui.py"
 
     args = [
         "--name",
-        "WildeWire",
+        "GHostLSD",
         "--windowed",
         "--onefile" if onefile else "--onedir",
         "--noconfirm",
@@ -55,11 +55,11 @@ def build_pyinstaller_args(
         "--icon",
         str(ico_path),
         "--add-data",
-        f"{schema_src}{sep}wildewire/storage",
+        f"{schema_src}{sep}ghostlsd/storage",
         "--add-data",
-        f"{ui_src}{sep}wildewire/ui",
+        f"{ui_src}{sep}ghostlsd/ui",
         "--add-data",
-        f"{assets_src}{sep}wildewire/assets",
+        f"{assets_src}{sep}ghostlsd/assets",
         "--hidden-import",
         "webview.platforms.edgechromium",
         "--hidden-import",
@@ -75,7 +75,7 @@ def build_pyinstaller_args(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Package WildeWire Desktop GUI into a Windows .exe."
+        description="Package GHostLSD Desktop GUI into a Windows .exe."
     )
     parser.add_argument(
         "--dry-run",
@@ -90,8 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     parsed = parser.parse_args(argv)
 
     repo_root = Path(__file__).resolve().parent.parent
-    logo_png = repo_root / "wildewire" / "assets" / "wildewire_logo.png"
-    ico_path = repo_root / "build" / "wildewire_logo.ico"
+    logo_png = repo_root / "ghostlsd" / "assets" / "ghostlsd_logo.png"
+    ico_path = repo_root / "build" / "ghostlsd_logo.ico"
 
     convert_png_to_ico(logo_png, ico_path)
     pyinstaller_args = build_pyinstaller_args(

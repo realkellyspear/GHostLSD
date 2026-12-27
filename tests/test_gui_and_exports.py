@@ -8,14 +8,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from wildewire.cli import ScanSummary, SnipeSummary
-from wildewire.config import WildeWireSettings
-from wildewire.exporters import BriefData, export_csv, export_html
-from wildewire.gui import WildeWireGuiApi
-from wildewire.models import DedupReport, IncomingQuery, SourceEngine, StoredQuery
-from wildewire.paths import get_asset_path, get_schema_sql_text, get_ui_dir
-from wildewire.storage.db import RadarDB
-from wildewire.storage.ranking import compute_seed_relevance
+from ghostlsd.cli import ScanSummary, SnipeSummary
+from ghostlsd.config import GHostLSDSettings
+from ghostlsd.exporters import BriefData, export_csv, export_html
+from ghostlsd.gui import GHostLSDGuiApi
+from ghostlsd.models import DedupReport, IncomingQuery, SourceEngine, StoredQuery
+from ghostlsd.paths import get_asset_path, get_schema_sql_text, get_ui_dir
+from ghostlsd.storage.db import RadarDB
+from ghostlsd.storage.ranking import compute_seed_relevance
 
 
 def test_short_string_bleed_blocked_for_multiword_seeds() -> None:
@@ -84,7 +84,7 @@ def test_export_html_self_contained_obsidian_theme_and_escaping() -> None:
     )
     for hex_color in ("#09090D", "#1D5CFF", "#0D47A1", "#A8D4FF", "#071436"):
         assert hex_color in rendered
-    assert "<title>WildeWire</title>" in rendered
+    assert "<title>GHostLSD</title>" in rendered
     assert "height: 64px;" in rendered
     assert "LOCAL SEO SIGNAL RADAR" not in rendered
     assert "data:image/png;base64,HEADER_TEST" in rendered
@@ -194,15 +194,15 @@ def test_export_csv_classified_and_tier0_modes() -> None:
 
 
 def test_gui_api_llm_detection_online_and_offline(tmp_path: Path) -> None:
-    async def online_probe(_settings: WildeWireSettings) -> bool:
+    async def online_probe(_settings: GHostLSDSettings) -> bool:
         return True
 
-    async def failing_probe(_settings: WildeWireSettings) -> bool:
+    async def failing_probe(_settings: GHostLSDSettings) -> bool:
         raise RuntimeError("connection refused")
 
-    settings = WildeWireSettings(db_path=tmp_path / "gui_status.db")
+    settings = GHostLSDSettings(db_path=tmp_path / "gui_status.db")
 
-    api_online = WildeWireGuiApi(settings, health_check_fn=online_probe)
+    api_online = GHostLSDGuiApi(settings, health_check_fn=online_probe)
     assert api_online.check_llm_status() == {
         "online": True,
         "enabled": True,
@@ -210,7 +210,7 @@ def test_gui_api_llm_detection_online_and_offline(tmp_path: Path) -> None:
         "label": "Live Search + AI",
     }
 
-    api_offline = WildeWireGuiApi(settings, health_check_fn=failing_probe)
+    api_offline = GHostLSDGuiApi(settings, health_check_fn=failing_probe)
     assert api_offline.check_llm_status() == {
         "online": False,
         "enabled": True,
@@ -223,11 +223,11 @@ def test_gui_api_save_and_load_custom_ai_endpoint(tmp_path: Path) -> None:
     db_path = tmp_path / "radar.db"
     js_events: list[tuple[str, Any]] = []
 
-    async def selective_probe(probe_settings: WildeWireSettings) -> bool:
+    async def selective_probe(probe_settings: GHostLSDSettings) -> bool:
         return probe_settings.llm_base_url == "http://127.0.0.1:11434/v1"
 
-    api = WildeWireGuiApi(
-        WildeWireSettings(db_path=db_path),
+    api = GHostLSDGuiApi(
+        GHostLSDSettings(db_path=db_path),
         health_check_fn=selective_probe,
         eval_js_fn=lambda fn, payload: js_events.append((fn, payload)),
     )
@@ -251,9 +251,9 @@ def test_gui_api_save_and_load_custom_ai_endpoint(tmp_path: Path) -> None:
     assert saved["llm_base_url"] == "http://127.0.0.1:11434/v1"
     assert saved["online"] is True
     assert saved["label"] == "Live Search + AI"
-    assert (tmp_path / "wildewire_config.json").is_file()
+    assert (tmp_path / "ghostlsd_config.json").is_file()
     assert (
-        "window.__wildewireOnLlmStatus",
+        "window.__ghostlsdOnLlmStatus",
         {
             "online": True,
             "enabled": True,
@@ -262,9 +262,9 @@ def test_gui_api_save_and_load_custom_ai_endpoint(tmp_path: Path) -> None:
         },
     ) in js_events
 
-    # Reloading a fresh WildeWireGuiApi pointing at the same radar.db loads the saved URL
-    reloaded = WildeWireGuiApi(
-        WildeWireSettings(db_path=db_path),
+    # Reloading a fresh GHostLSDGuiApi pointing at the same radar.db loads the saved URL
+    reloaded = GHostLSDGuiApi(
+        GHostLSDSettings(db_path=db_path),
         health_check_fn=selective_probe,
     )
     assert reloaded.settings.llm_base_url == "http://127.0.0.1:11434/v1"
@@ -280,7 +280,7 @@ def test_gui_api_clear_disable_and_mode_refresh(tmp_path: Path) -> None:
     probe_calls = 0
     server_online = True
 
-    async def toggleable_probe(_probe_settings: WildeWireSettings) -> bool:
+    async def toggleable_probe(_probe_settings: GHostLSDSettings) -> bool:
         nonlocal probe_calls
         probe_calls += 1
         return server_online
@@ -288,7 +288,7 @@ def test_gui_api_clear_disable_and_mode_refresh(tmp_path: Path) -> None:
     async def recording_snipe(
         seed: str,
         *,
-        settings: WildeWireSettings,
+        settings: GHostLSDSettings,
         no_llm: bool = False,
         expand_alphabet: bool = True,
         expand_editorial: bool = True,
@@ -302,8 +302,8 @@ def test_gui_api_clear_disable_and_mode_refresh(tmp_path: Path) -> None:
             markdown=f"# {seed}\n",
         )
 
-    api = WildeWireGuiApi(
-        WildeWireSettings(db_path=db_path),
+    api = GHostLSDGuiApi(
+        GHostLSDSettings(db_path=db_path),
         snipe_fn=recording_snipe,
         health_check_fn=toggleable_probe,
         eval_js_fn=lambda fn, payload: js_events.append((fn, payload)),
@@ -317,7 +317,7 @@ def test_gui_api_clear_disable_and_mode_refresh(tmp_path: Path) -> None:
     test_res = api.test_ai_connection("http://127.0.0.1:11434/v1")
     assert test_res["online"] is False
     assert (
-        "window.__wildewireOnLlmStatus",
+        "window.__ghostlsdOnLlmStatus",
         {
             "online": False,
             "enabled": True,
@@ -333,7 +333,7 @@ def test_gui_api_clear_disable_and_mode_refresh(tmp_path: Path) -> None:
     assert cleared["llm_base_url"] == ""
     assert cleared["label"] == "Live Search"
 
-    cfg = json.loads((tmp_path / "wildewire_config.json").read_text(encoding="utf-8"))
+    cfg = json.loads((tmp_path / "ghostlsd_config.json").read_text(encoding="utf-8"))
     assert cfg["ai_enabled"] is False
     assert cfg["llm_base_url"] == ""
 
@@ -351,9 +351,9 @@ def test_gui_api_clear_disable_and_mode_refresh(tmp_path: Path) -> None:
     api.wait_for_idle(timeout=5.0)
     assert snipe_calls == [True]
 
-    # Fresh instance loads disabled state from wildewire_config.json
-    reloaded = WildeWireGuiApi(
-        WildeWireSettings(db_path=db_path),
+    # Fresh instance loads disabled state from ghostlsd_config.json
+    reloaded = GHostLSDGuiApi(
+        GHostLSDSettings(db_path=db_path),
         health_check_fn=toggleable_probe,
     )
     assert reloaded.ai_enabled is False
@@ -363,13 +363,13 @@ def test_gui_api_clear_disable_and_mode_refresh(tmp_path: Path) -> None:
 
 def test_gui_api_non_blocking_snipe_and_export_dialog(tmp_path: Path) -> None:
     db_path = tmp_path / "gui_snipe.db"
-    settings = WildeWireSettings(db_path=db_path)
+    settings = GHostLSDSettings(db_path=db_path)
     js_events: list[tuple[str, Any]] = []
 
     async def fake_snipe(
         seed: str,
         *,
-        settings: WildeWireSettings,
+        settings: GHostLSDSettings,
         no_llm: bool = False,
         expand_alphabet: bool = True,
         expand_editorial: bool = True,
@@ -404,7 +404,7 @@ def test_gui_api_non_blocking_snipe_and_export_dialog(tmp_path: Path) -> None:
             ),
             dedup=DedupReport(scanned=1, merged=0, canonical_count=1),
             llm_used=False,
-            markdown=f"# WildeWire Editorial Brief: {seed}\n",
+            markdown=f"# GHostLSD Editorial Brief: {seed}\n",
         )
 
     saved_targets: dict[str, Path] = {
@@ -417,7 +417,7 @@ def test_gui_api_non_blocking_snipe_and_export_dialog(tmp_path: Path) -> None:
         ext = Path(default_name).suffix
         return str(saved_targets[ext])
 
-    api = WildeWireGuiApi(
+    api = GHostLSDGuiApi(
         settings,
         snipe_fn=fake_snipe,
         save_dialog_fn=fake_save_dialog,
@@ -432,11 +432,11 @@ def test_gui_api_non_blocking_snipe_and_export_dialog(tmp_path: Path) -> None:
     api.wait_for_idle(timeout=5.0)
 
     progress_msgs = [
-        payload for fn, payload in js_events if fn == "window.__wildewireOnProgress"
+        payload for fn, payload in js_events if fn == "window.__ghostlsdOnProgress"
     ]
     assert "Scanning bing..." in progress_msgs
     complete_events = [
-        payload for fn, payload in js_events if fn == "window.__wildewireOnComplete"
+        payload for fn, payload in js_events if fn == "window.__ghostlsdOnComplete"
     ]
     assert len(complete_events) == 1
     assert complete_events[0]["mode"] == "tier0"
@@ -458,12 +458,12 @@ def test_paths_and_icon_conversion(tmp_path: Path) -> None:
     finally:
         sys.path.pop(0)
 
-    logo_path = get_asset_path("wildewire_logo.png")
-    header_path = get_asset_path("wildewire_app_header.png")
+    logo_path = get_asset_path("ghostlsd_logo.png")
+    header_path = get_asset_path("ghostlsd_app_header.png")
     assert logo_path.is_file()
     assert header_path.is_file()
     index_html = (get_ui_dir() / "index.html").read_text(encoding="utf-8")
-    assert "<title>WildeWire</title>" in index_html
+    assert "<title>GHostLSD</title>" in index_html
     assert "LOCAL SEO SIGNAL RADAR" not in index_html
     assert "Live Search + AI" in index_html
     assert "Skip local AI sorting" in index_html
@@ -514,7 +514,7 @@ def test_paths_and_icon_conversion(tmp_path: Path) -> None:
     assert ".context-menu" in styles_css
     assert "user-select: text;" in styles_css
 
-    gui_py = (repo_root / "wildewire" / "gui.py").read_text(encoding="utf-8")
+    gui_py = (repo_root / "ghostlsd" / "gui.py").read_text(encoding="utf-8")
     assert "text_select=True" in gui_py
 
     app_js = (get_ui_dir() / "app.js").read_text(encoding="utf-8")
@@ -539,7 +539,7 @@ def test_paths_and_icon_conversion(tmp_path: Path) -> None:
 
     assert "CREATE VIRTUAL TABLE IF NOT EXISTS queries_fts_porter" in get_schema_sql_text()
 
-    ico_out = convert_png_to_ico(logo_path, tmp_path / "wildewire.ico")
+    ico_out = convert_png_to_ico(logo_path, tmp_path / "ghostlsd.ico")
     assert ico_out.is_file()
     assert ico_out.stat().st_size > 0
 

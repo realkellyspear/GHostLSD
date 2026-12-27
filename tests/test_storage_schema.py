@@ -8,10 +8,10 @@ import aiosqlite
 import pytest
 from pydantic import ValidationError
 
-from wildewire.config import WildeWireSettings
-from wildewire.models import IncomingQuery, IntentBucket, IntentClassification, SourceEngine
-from wildewire.storage.db import RadarDB
-from wildewire.storage.normalize import (
+from ghostlsd.config import GHostLSDSettings
+from ghostlsd.models import IncomingQuery, IntentBucket, IntentClassification, SourceEngine
+from ghostlsd.storage.db import RadarDB
+from ghostlsd.storage.normalize import (
     normalize_phrase,
     sanitize_fts_porter_query,
     sanitize_fts_trigram_query,
@@ -40,7 +40,7 @@ def test_normalize_phrase_rules() -> None:
 
 def test_config_rejects_greedy_decoding() -> None:
     with pytest.raises(ValidationError):
-        WildeWireSettings(llm_temperature=0.0)
+        GHostLSDSettings(llm_temperature=0.0)
 
 
 async def test_upsert_query_longitudinal_and_cross_engine(radar_db: RadarDB) -> None:

@@ -8,11 +8,11 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from wildewire.config import WildeWireSettings
-from wildewire.net.circuit_breaker import CircuitBreakerOpenError
-from wildewire.net.client import PoliteHttpClient, PoliteHttpError
-from wildewire.net.policies import SOURCE_TTLS, WikimediaUserAgentError
-from wildewire.storage.db import RadarDB
+from ghostlsd.config import GHostLSDSettings
+from ghostlsd.net.circuit_breaker import CircuitBreakerOpenError
+from ghostlsd.net.client import PoliteHttpClient, PoliteHttpError
+from ghostlsd.net.policies import SOURCE_TTLS, WikimediaUserAgentError
+from ghostlsd.storage.db import RadarDB
 
 
 def _make_transport(
@@ -34,7 +34,7 @@ async def test_wikimedia_requires_compliant_contact_user_agent(radar_db: RadarDB
     # Missing UA
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(wikimedia_user_agent=None),
+        GHostLSDSettings(wikimedia_user_agent=None),
         transport=_make_transport(handler),
     ) as client:
         with pytest.raises(WikimediaUserAgentError):
@@ -44,7 +44,7 @@ async def test_wikimedia_requires_compliant_contact_user_agent(radar_db: RadarDB
     # Generic / banned UA
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(wikimedia_user_agent="python-httpx/0.28.1"),
+        GHostLSDSettings(wikimedia_user_agent="python-httpx/0.28.1"),
         transport=_make_transport(handler),
     ) as client:
         with pytest.raises(WikimediaUserAgentError):
@@ -54,7 +54,7 @@ async def test_wikimedia_requires_compliant_contact_user_agent(radar_db: RadarDB
     # App/version without contact info
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(wikimedia_user_agent="WildeWire/0.1.0"),
+        GHostLSDSettings(wikimedia_user_agent="GHostLSD/0.1.0"),
         transport=_make_transport(handler),
     ) as client:
         with pytest.raises(WikimediaUserAgentError):
@@ -64,8 +64,8 @@ async def test_wikimedia_requires_compliant_contact_user_agent(radar_db: RadarDB
     # Compliant contact UA works for both wikimedia.org and *.wikipedia.org
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(
-            wikimedia_user_agent="WildeWire/0.1.0 (mailto:editor@example.org)"
+        GHostLSDSettings(
+            wikimedia_user_agent="GHostLSD/0.1.0 (mailto:editor@example.org)"
         ),
         transport=_make_transport(handler),
     ) as client:
@@ -101,7 +101,7 @@ async def test_sqlite_cache_ignores_upstream_no_cache_and_honors_source_ttls(
 
     async with PoliteHttpClient(
         radar_db,
-        WildeWireSettings(),
+        GHostLSDSettings(),
         transport=_make_transport(handler),
         clock=clock,
     ) as client:
@@ -165,7 +165,7 @@ async def test_retry_after_and_exponential_backoff_recovery(radar_db: RadarDB) -
             return httpx.Response(503)
         return httpx.Response(200, json={"hits": []})
 
-    settings = WildeWireSettings(
+    settings = GHostLSDSettings(
         backoff_base_seconds=30.0,
         circuit_breaker_threshold=5,
     )
@@ -203,7 +203,7 @@ async def test_exponential_backoff_sequence_30_60_120(radar_db: RadarDB) -> None
             return httpx.Response(429)
         return httpx.Response(200, json={"ok": True})
 
-    settings = WildeWireSettings(
+    settings = GHostLSDSettings(
         backoff_base_seconds=30.0,
         circuit_breaker_threshold=4,
     )
@@ -252,7 +252,7 @@ async def test_three_strike_circuit_breaker_isolation_and_recovery(
             return httpx.Response(404, json={"error": "not found"})
         return httpx.Response(200, json={"hits": [{"objectID": "1"}]})
 
-    settings = WildeWireSettings(
+    settings = GHostLSDSettings(
         circuit_breaker_threshold=3,
         circuit_breaker_cooldown_seconds=300.0,
     )
@@ -337,7 +337,7 @@ async def test_per_host_concurrency_semaphore_cap(radar_db: RadarDB) -> None:
         return httpx.Response(200, json=[request.url.params.get("q"), []])
 
     transport = httpx.MockTransport(async_handler)
-    async with PoliteHttpClient(radar_db, WildeWireSettings(), transport=transport) as client:
+    async with PoliteHttpClient(radar_db, GHostLSDSettings(), transport=transport) as client:
         # Relax rate limiter for this test so concurrency cap (max_concurrency=2) is the tight constraint
         from aiolimiter import AsyncLimiter
 
