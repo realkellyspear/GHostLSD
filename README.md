@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/ghostlsd_social_preview_bl.png" width="1280" alt="GHostLSD Banner" />
+<img width="2816" height="1408" alt="ghostlsd_social_preview_black" src="https://github.com/user-attachments/assets/0882b39a-bc8d-46ad-8dc9-706f531bff3f" />
 </p>
 
 # GHostLSD
